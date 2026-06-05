@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="杭州匹克球">
+<meta name="theme-color" content="#1F2D1F">
+<meta name="description" content="杭州匹克球完整地图，38家球馆按区索引，含价格、场地、近期免费活动。by Liana">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>杭州匹克球地图 · Liana</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body {
+  font-family: 'Noto Sans SC', 'PingFang SC', -apple-system, sans-serif;
+  background: #F2EDDF;
+  color: #1F2D1F;
+  -webkit-font-smoothing: antialiased;
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  position: relative;
+  padding-bottom: 70px;
+}
+/* 顶部导航 */
+.nav {
+  background: #1F2D1F;
+  color: #F2EDDF;
+  padding: 16px 20px 12px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+}
+.nav-title { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.nav-sub { font-size: 11px; opacity: 0.7; margin-top: 2px; }
+.search-bar {
+  background: rgba(255,255,255,0.12);
+  border-radius: 24px;
+  padding: 10px 16px;
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #aaa;
+}
+.search-bar input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #F2EDDF;
+  font-size: 13px;
+  outline: none;
+  font-family: inherit;
+}
+.search-bar input::placeholder { color: rgba(242,237,223,0.5); }
+
+/* Tab栏 */
+.tabs {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  overflow-x: auto;
+  background: #F2EDDF;
+  position: sticky;
+  top: 88px;
+  z-index: 90;
+  -webkit-overflow-scrolling: touch;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  padding: 6px 16px;
+  background: #FFFFFF;
+  border-radius: 20px;
+  font-size: 13px;
+  color: #555;
+  white-space: nowrap;
+  border: 1px solid #E5DDC9;
+  transition: all 0.2s;
+}
+.tab.active {
+  background: #5BA94E;
+  color: #FFFFFF;
+  border-color: #5BA94E;
+  font-weight: 600;
+}
+
+/* 内容区 */
+.content { padding: 0 16px 20px; }
+
+/* 球馆卡片 */
+.venue-card {
+  background: #FFFFFF;
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border-left: 4px solid #5BA94E;
+  display: flex;
+  gap: 12px;
+  align-items: start;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.venue-card:active { transform: scale(0.98); }
+.venue-card .num {
+  background: #5BA94E;
+  color: white;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.venue-card .info { flex: 1; min-width: 0; }
+.venue-card .name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1F2D1F;
+  margin-bottom: 4px;
+  line-height: 1.3;
+}
+.venue-card .addr {
+  font-size: 12px;
+  color: #888;
+  line-height: 1.4;
+  margin-bottom: 6px;
+}
+.venue-card .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tag {
+  font-size: 11px;
+  padding: 2px 8px;
+  background: #EAF3DE;
+  color: #2D5A2D;
+  border-radius: 10px;
+}
+.tag-orange { background: #FBE8DD; color: #C2410C; }
+.tag-dark { background: #1F2D1F; color: #F2EDDF; }
+.tag-gray { background: #F5F1E8; color: #888; }
+
+/* 区域分组标题 */
+.section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1F2D1F;
+  margin: 16px 0 10px;
+  padding-left: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-title::before {
+  content: '';
+  width: 4px;
+  height: 14px;
+  background: #5BA94E;
+  border-radius: 2px;
+}
+.section-title .count {
+  font-size: 11px;
+  color: #888;
+  font-weight: 400;
+}
+
+/* 活动卡片 */
+.activity-card {
+  background: #FFFFFF;
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 10px;
+  display: flex;
+  gap: 12px;
+  align-items: start;
+  cursor: pointer;
+  border: 2px solid #5BA94E;
+}
+.activity-card .date-box {
+  background: #5BA94E;
+  color: white;
+  border-radius: 10px;
+  padding: 8px 10px;
+  text-align: center;
+  flex-shrink: 0;
+  min-width: 56px;
+}
+.activity-card .date-box .month { font-size: 11px; opacity: 0.85; }
+.activity-card .date-box .day { font-size: 22px; font-weight: 900; line-height: 1; margin: 2px 0; }
+.activity-card .date-box .week { font-size: 10px; opacity: 0.85; }
+
+.activity-card .info { flex: 1; min-width: 0; }
+.activity-card .title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  line-height: 1.3;
+}
+.activity-card .detail {
+  font-size: 12px;
+  color: #666;
+  line-height: 1.5;
+  margin-bottom: 6px;
+}
+.activity-card .cta {
+  display: inline-block;
+  background: #FFF1ED;
+  color: #E8743C;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* 详情页 */
+.detail-page {
+  background: #F2EDDF;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  max-width: 480px;
+  margin: 0 auto;
+  z-index: 200;
+  overflow-y: auto;
+  display: none;
+  flex-direction: column;
+  animation: slideIn 0.3s ease;
+}
+.detail-page.show { display: flex; }
+@keyframes slideIn { from {transform: translateX(100%);} to {transform: translateX(0);} }
+
+.detail-hero {
+  background: linear-gradient(135deg, #5BA94E 0%, #2D5A2D 100%);
+  color: white;
+  padding: 60px 20px 30px;
+  position: relative;
+}
+.back-btn {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  background: rgba(255,255,255,0.2);
+  color: white;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+}
+.detail-hero h1 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+.detail-hero .area { font-size: 13px; opacity: 0.9; }
+
+.detail-section {
+  background: white;
+  margin: 12px 16px;
+  padding: 16px 18px;
+  border-radius: 12px;
+}
+.detail-section h3 {
+  font-size: 13px;
+  color: #888;
+  font-weight: 600;
+  margin-bottom: 8px;
+  letter-spacing: 1px;
+}
+.detail-section .row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 14px;
+  color: #1F2D1F;
+}
+.detail-section .row .icon { font-size: 16px; }
+.detail-section .row .label { color: #888; font-size: 12px; min-width: 50px; }
+
+.detail-actions {
+  display: flex;
+  gap: 10px;
+  padding: 16px;
+}
+.detail-actions button {
+  flex: 1;
+  padding: 12px;
+  border-radius: 12px;
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+.btn-primary { background: #5BA94E; color: white; }
+.btn-secondary { background: #1F2D1F; color: #F2EDDF; }
+.btn-fav { background: white; color: #1F2D1F; border: 2px solid #1F2D1F; }
+.btn-fav.active { background: #E8743C; color: white; border-color: #E8743C; }
+
+/* 底部 Tab Bar */
+.tabbar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  max-width: 480px;
+  margin: 0 auto;
+  background: white;
+  display: flex;
+  border-top: 1px solid #E5DDC9;
+  z-index: 100;
+}
+.tabbar-item {
+  flex: 1;
+  text-align: center;
+  padding: 10px 0 12px;
+  font-size: 11px;
+  color: #999;
+  cursor: pointer;
+}
+.tabbar-item .icon { font-size: 20px; display: block; margin-bottom: 2px; }
+.tabbar-item.active { color: #5BA94E; }
+
+/* 通用 */
+.hide { display: none !important; }
+
+/* 头图 */
+.hero-banner {
+  background: linear-gradient(135deg, #5BA94E 0%, #2D5A2D 100%);
+  color: white;
+  padding: 16px 18px;
+  border-radius: 14px;
+  margin: 12px 0;
+}
+.hero-banner .title { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+.hero-banner .sub { font-size: 12px; opacity: 0.85; }
+.hero-banner .stats {
+  display: flex;
+  gap: 16px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255,255,255,0.2);
+}
+.hero-banner .stats .num { font-size: 22px; font-weight: 900; }
+.hero-banner .stats .label { font-size: 10px; opacity: 0.85; }
+
+/* 空状态 */
+.empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: #888;
+  font-size: 13px;
+}
+
+/* 关于页 */
+.about-page { padding: 16px; }
+.about-card {
+  background: white;
+  border-radius: 14px;
+  padding: 20px 18px;
+  margin-bottom: 12px;
+}
+.about-card h3 { font-size: 16px; font-weight: 800; margin-bottom: 10px; color: #1F2D1F; }
+.about-card p { font-size: 13px; line-height: 1.7; color: #444; margin-bottom: 8px; }
+
+/* 收藏列表 */
+.fav-empty {
+  text-align: center;
+  padding: 80px 20px;
+}
+.fav-empty .emoji { font-size: 60px; opacity: 0.3; }
+.fav-empty p { color: #888; font-size: 13px; margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<!-- ========== 顶部导航 ========== -->
+<div class="nav" id="topNav">
+  <div class="nav-title">🎾 杭州匹克球地图</div>
+  <div class="nav-sub">38家球馆 · 持续更新中</div>
+  <div class="search-bar">
+    🔍 <input type="text" id="searchInput" placeholder="搜索球馆 / 区域 / 特色">
+  </div>
+</div>
+
+<!-- ========== Tab 切换 ========== -->
+<div class="tabs" id="tabsBar">
+  <div class="tab active" data-area="全部">全部</div>
+  <div class="tab" data-area="萧山区">萧山 (5)</div>
+  <div class="tab" data-area="西湖区">西湖 (7)</div>
+  <div class="tab" data-area="滨江区">滨江 (7)</div>
+  <div class="tab" data-area="余杭区">余杭 (9)</div>
+  <div class="tab" data-area="上城区">上城 (4)</div>
+  <div class="tab" data-area="临平区">临平 (4)</div>
+  <div class="tab" data-area="拱墅区">拱墅 (2)</div>
+</div>
+
+<!-- ========== 主内容区 ========== -->
+<div class="content" id="contentArea">
+
+  <!-- 首页 Tab -->
+  <div class="page" id="page-venues">
+    <!-- Hero Banner -->
+    <div class="hero-banner">
+      <div class="title">📍 杭州匹克球完整地图</div>
+      <div class="sub">大使亲测整理 · by Liana</div>
+      <div class="stats">
+        <div>
+          <div class="num">38</div>
+          <div class="label">家球馆</div>
+        </div>
+        <div>
+          <div class="num">7</div>
+          <div class="label">个区</div>
+        </div>
+        <div>
+          <div class="num">3</div>
+          <div class="label">场免费活动</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="venueList"></div>
+  </div>
+
+  <!-- 活动 Tab -->
+  <div class="page hide" id="page-activities">
+    <div class="hero-banner" style="background: linear-gradient(135deg, #E8743C 0%, #C2410C 100%);">
+      <div class="title">🔥 近期免费体验局</div>
+      <div class="sub">想试试匹克球？这几场全免费</div>
+    </div>
+    <div id="activityList"></div>
+  </div>
+
+  <!-- 收藏 Tab -->
+  <div class="page hide" id="page-favorites">
+    <div id="favoriteList"></div>
+  </div>
+
+  <!-- 关于 Tab -->
+  <div class="page hide" id="page-about">
+    <div class="about-page">
+      <div class="about-card">
+        <h3>🎾 关于这个地图</h3>
+        <p>这是一个由匹克球品牌大使 Liana 独立整理维护的杭州匹克球完整指南。</p>
+        <p>覆盖杭州 7 个区共 38 家球馆，包含地址、价格、场地数等关键信息。</p>
+        <p>所有数据来自实地走访、社交平台、行业论坛、用户反馈，持续更新中。</p>
+      </div>
+
+      <div class="about-card">
+        <h3>💡 为什么做这个</h3>
+        <p>作为玩家，我发现杭州匹克球资源散落在小红书、大众点评、各种微信群里——找信息太累。</p>
+        <p>作为品牌大使，我每天都在被问"哪里能打"。</p>
+        <p>作为 GIS 专业的学生，我决定把这件事系统化。</p>
+      </div>
+
+      <div class="about-card">
+        <h3>📬 反馈渠道</h3>
+        <p>发现球馆信息有误？想推荐新球馆？想加入约球群？</p>
+        <p>欢迎在小红书 @Liana的球拍 联系我，或者在下方留言。</p>
+      </div>
+
+      <div class="about-card" style="background:#1F2D1F; color:#F2EDDF;">
+        <h3 style="color:#5BA94E;">🚀 接下来的计划</h3>
+        <p style="color:#F2EDDF; opacity:0.9;">▸ 补全所有球馆的价格 + 营业时间</p>
+        <p style="color:#F2EDDF; opacity:0.9;">▸ 增加用户评价系统</p>
+        <p style="color:#F2EDDF; opacity:0.9;">▸ 上线杭州女生约球局功能</p>
+        <p style="color:#F2EDDF; opacity:0.9;">▸ 接入微信小程序版本</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 详情页 ========== -->
+<div class="detail-page" id="detailPage">
+  <div class="detail-hero">
+    <button class="back-btn" onclick="closeDetail()">← 返回</button>
+    <h1 id="detailName">球馆名称</h1>
+    <div class="area" id="detailArea">区域</div>
+  </div>
+
+  <div class="detail-section">
+    <h3>▎基本信息</h3>
+    <div class="row"><span class="icon">📍</span><span class="label">地址</span><span id="detailAddr"></span></div>
+    <div class="row"><span class="icon">🏟</span><span class="label">场地</span><span id="detailCourts"></span></div>
+    <div class="row"><span class="icon">🕐</span><span class="label">营业</span><span id="detailHours"></span></div>
+    <div class="row"><span class="icon">📞</span><span class="label">电话</span><span id="detailPhone"></span></div>
+  </div>
+
+  <div class="detail-section" id="detailPriceSection">
+    <h3>▎价格</h3>
+    <div class="row" id="detailPrice" style="font-size:13px; line-height:1.6;"></div>
+  </div>
+
+  <div class="detail-section" id="detailFeatureSection">
+    <h3>▎特色</h3>
+    <div id="detailFeature" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+  </div>
+
+  <div class="detail-actions">
+    <button class="btn-fav" id="favBtn" onclick="toggleFav()">⭐ 收藏</button>
+    <button class="btn-primary" onclick="callPhone()">📞 联系球馆</button>
+  </div>
+
+  <div style="padding: 0 16px 30px; color:#888; font-size:11px; text-align:center;">
+    信息可能有误，去之前请打电话确认<br>
+    发现错误？小红书私信 @Liana的球拍
+  </div>
+</div>
+
+<!-- ========== 底部 Tab Bar ========== -->
+<div class="tabbar">
+  <div class="tabbar-item active" data-page="page-venues">
+    <span class="icon">🏟</span>球馆
+  </div>
+  <div class="tabbar-item" data-page="page-activities">
+    <span class="icon">🎾</span>活动
+  </div>
+  <div class="tabbar-item" data-page="page-favorites">
+    <span class="icon">⭐</span>收藏
+  </div>
+  <div class="tabbar-item" data-page="page-about">
+    <span class="icon">👤</span>关于
+  </div>
+</div>
+
+<script>
+// ============ 数据 ============
+const venues = [
+  // 萧山区
+  {id:1, area:"萧山区", name:"杭州天幕匹克球馆", addr:"盈丰街道奔竞大道杭州奥体AT中心综合训练馆9楼", courts:"15片室内", hours:"08:00-22:00", phone:"15224076500", price:"工作日 ¥100-150 · 非工作日 ¥160", features:["⭐ 浙江最大","15片国际标准","JOOLA地胶"]},
+  {id:2, area:"萧山区", name:"T点体育俱乐部(萧山馆)", addr:"建设二路858号信息港9期E栋4楼", courts:"8片+3片网球", hours:"07:00-24:00", phone:"15355053127", price:"-", features:["可开合顶棚","风雨无阻"]},
+  {id:3, area:"萧山区", name:"世纪城星体网球中心", addr:"盈丰通文路与盈新路交叉口", courts:"2片室外", hours:"08:00-21:00", phone:"0571-82650211", price:"-", features:["户外"]},
+  {id:4, area:"萧山区", name:"Ubest优贝(萧山店)", addr:"北干街道建设三路358号7楼", courts:"2片室外", hours:"09:00-23:00", phone:"17367118020", price:"-", features:[]},
+  {id:5, area:"萧山区", name:"Nova Club 诺亚网羽中心", addr:"钱农东路8号", courts:"2片室外", hours:"-", phone:"-", price:"-", features:[]},
+
+  // 西湖区
+  {id:6, area:"西湖区", name:"杭州市杏林匹克球俱乐部", addr:"庆隆路9创立方A座102号", courts:"3片", hours:"工作日 9:00-18:00", phone:"13375710689", price:"培训基地 ¥80-150 / PVB馆 ¥49-180", features:["⭐ 有培训基地","新手友好"]},
+  {id:7, area:"西湖区", name:"浩天武道(浙体院)", addr:"教工路49号浙体院", courts:"3片室内", hours:"-", phone:"40005801", price:"-", features:[]},
+  {id:8, area:"西湖区", name:"兴申匹克球场", addr:"上城埭路北2号", courts:"3片室外", hours:"工作日 08:00-21:00 / 周末 08:00-17:00", phone:"18969149610", price:"-", features:["户外"]},
+  {id:9, area:"西湖区", name:"铜鉴湖公园匹克球场", addr:"灵山村铜鉴湖昙山公园内", courts:"3片室外", hours:"全天24小时", phone:"0571-88263959", price:"免费", features:["⭐ 免费公园场","景观加分"]},
+  {id:10, area:"西湖区", name:"星匹克俱乐部", addr:"遥望X27-2幢B1F-N05", courts:"3片室外", hours:"-", phone:"-", price:"-", features:[]},
+  {id:11, area:"西湖区", name:"杭州市匹克球俱乐部", addr:"上城埭北路2号", courts:"-", hours:"-", phone:"13868013407", price:"-", features:[]},
+  {id:12, area:"西湖区", name:"黄龙体育中心匹克球", addr:"黄龙路1号", courts:"4片室外", hours:"-", phone:"0571-87631588", price:"-", features:["市中心地标"]},
+
+  // 滨江区
+  {id:13, area:"滨江区", name:"Level00 自由维度(西兴店)", addr:"自由维度匹克球公园(滨江西兴)", courts:"5片室外", hours:"08:30-22:00", phone:"18057700879", price:"工作日 ¥40-690 / 非工作日 ¥65起", features:["⭐ 网红打卡","场地新"]},
+  {id:14, area:"滨江区", name:"冠享体育网球中心(凯和馆)", addr:"浦沿街道信诚路99号3F", courts:"3片室外", hours:"08:00-24:00", phone:"18072752685", price:"-", features:[]},
+  {id:15, area:"滨江区", name:"乐网俱乐部(滨江店)", addr:"聚园路9号民生峰达B幢三楼", courts:"2片室内", hours:"08:00-24:00", phone:"19557184275", price:"-", features:[]},
+  {id:16, area:"滨江区", name:"糖果和动界综合馆(滨江)", addr:"浦沿街道滨康路795号", courts:"6片室内", hours:"-", phone:"-", price:"-", features:[]},
+  {id:17, area:"滨江区", name:"REIGN锐捷运动空间", addr:"浦沿环兴路415号", courts:"2片室内", hours:"08:00-24:00", phone:"18667006207", price:"-", features:[]},
+  {id:18, area:"滨江区", name:"全天匹克球·得金乒乓", addr:"西兴街道固陵路52号西兴园6幢", courts:"1片室内", hours:"全天24小时", phone:"19906863113", price:"-", features:["24小时"]},
+  {id:19, area:"滨江区", name:"功量网球中心", addr:"西兴街道滨文路60号", courts:"1片室内", hours:"-", phone:"13738159482", price:"-", features:[]},
+
+  // 余杭区
+  {id:20, area:"余杭区", name:"良渚网球匹克球中心", addr:"余杭棕榈路89号", courts:"12片室外", hours:"-", phone:"-", price:"-", features:["⭐ 12片大场子"]},
+  {id:21, area:"余杭区", name:"匹咔匹克球俱乐部", addr:"未来科技城健康谷产业园4楼", courts:"8片室内", hours:"-", phone:"-", price:"-", features:["未来科技城","大厂氛围"]},
+  {id:22, area:"余杭区", name:"亲橙客栈(西溪园区)", addr:"阿里西溪C区C3门对面", courts:"4片室外", hours:"-", phone:"0571-28350117", price:"-", features:["阿里旁边"]},
+  {id:23, area:"余杭区", name:"千羽匹克球俱乐部", addr:"通运街378号宝山国际A座顶楼", courts:"5片室内", hours:"09:00-22:00", phone:"19357133006", price:"-", features:[]},
+  {id:24, area:"余杭区", name:"CIAO 西澳匹克球俱乐部", addr:"西田城购物中心R1层", courts:"4片室外", hours:"10:00-22:00", phone:"18258169494", price:"-", features:["商场顶楼","逛街顺便打"]},
+  {id:25, area:"余杭区", name:"九米匹克球馆(新湖店)", addr:"未来新湖中心一楼中庭", courts:"3片室内", hours:"-", phone:"17300928286", price:"-", features:[]},
+  {id:26, area:"余杭区", name:"ARRONAX嗨啦俱乐部", addr:"良渚街道好运街152号", courts:"3片室外", hours:"-", phone:"-", price:"-", features:["良渚"]},
+  {id:27, area:"余杭区", name:"乐天匹克球俱乐部", addr:"五常街道西溪乐天城5号楼", courts:"室外", hours:"-", phone:"-", price:"-", features:[]},
+  {id:28, area:"余杭区", name:"八方城文体公园 🚧", addr:"同顺街以南", courts:"8片室内+4片室外", hours:"-", phone:"-", price:"-", features:["建设中"]},
+
+  // 上城区
+  {id:29, area:"上城区", name:"PVB 匹克球俱乐部", addr:"东宁路501号职工文化中心B1", courts:"1片室内", hours:"-", phone:"13157884832", price:"-", features:[]},
+  {id:30, area:"上城区", name:"月亮岛体育(近江店)", addr:"富春路近江时代大厦楼顶", courts:"2片室外", hours:"-", phone:"19521648730", price:"-", features:["亲子友好"]},
+  {id:31, area:"上城区", name:"德莱网球(钱江新城店)", addr:"江和美亲子广场5F", courts:"3片室外", hours:"10:00-22:00", phone:"0571-85194498", price:"-", features:[]},
+  {id:32, area:"上城区", name:"钱江文体公园俱乐部", addr:"钱江路635号", courts:"4片室外", hours:"-", phone:"15868144947", price:"-", features:["钱江景观"]},
+
+  // 临平区
+  {id:33, area:"临平区", name:"X99匹克球馆", addr:"东湖街道北沙东路5号创意园", courts:"2片室内", hours:"-", phone:"-", price:"-", features:[]},
+  {id:34, area:"临平区", name:"阿蓝网球(余之城店)", addr:"余之城生活广场东区L5", courts:"1片室内", hours:"-", phone:"19357330981", price:"-", features:["板式网球+匹克球"]},
+  {id:35, area:"临平区", name:"运河·匹克球潮玩公园 🚧", addr:"戚家桥路", courts:"22片", hours:"-", phone:"-", price:"-", features:["建设中"]},
+  {id:36, area:"临平区", name:"运河·匹克球中心 🚧", addr:"运河街道东湖北路大桥桥下", courts:"35片", hours:"-", phone:"-", price:"-", features:["建设中","或将成华东最大"]},
+
+  // 拱墅区
+  {id:37, area:"拱墅区", name:"乐刻自习室(大运河店)", addr:"侯圣水韵大厦5F", courts:"5片室内", hours:"-", phone:"-", price:"-", features:["24小时自助"]},
+  {id:38, area:"拱墅区", name:"糖果和动界综合馆(拱墅)", addr:"长城街124号", courts:"4片室内", hours:"-", phone:"-", price:"-", features:[]},
+];
+
+const activities = [
+  {id:1, title:"不进厨房 | 匹克球厨房区探险", month:"6月", day:"02", week:"周二", time:"20:00", venue:"Level00 自由维度(滨江西兴)", level:"新手友好", price:"免费", reg:"小红书报名"},
+  {id:2, title:"天幕匹克球公开课", month:"每周", day:"六/日", week:"", time:"10:00-12:00", venue:"天幕匹克球馆(萧山奥体)", level:"小白进阶", price:"免费", reg:"现场预约"},
+];
+
+// ============ 状态 ============
+let currentArea = "全部";
+let currentSearch = "";
+let currentDetailId = null;
+let favorites = JSON.parse(localStorage.getItem("hzpb_favs") || "[]");
+
+// ============ 渲染 ============
+function renderVenues() {
+  const list = document.getElementById("venueList");
+  let filtered = venues;
+
+  if (currentArea !== "全部") {
+    filtered = filtered.filter(v => v.area === currentArea);
+  }
+
+  if (currentSearch) {
+    const s = currentSearch.toLowerCase();
+    filtered = filtered.filter(v =>
+      v.name.toLowerCase().includes(s) ||
+      v.addr.toLowerCase().includes(s) ||
+      v.area.toLowerCase().includes(s) ||
+      v.features.some(f => f.toLowerCase().includes(s))
+    );
+  }
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty">没找到相关球馆，试试别的关键词？</div>`;
+    return;
+  }
+
+  // 按区分组
+  const byArea = {};
+  filtered.forEach(v => {
+    if (!byArea[v.area]) byArea[v.area] = [];
+    byArea[v.area].push(v);
+  });
+
+  let html = "";
+  Object.keys(byArea).forEach(area => {
+    html += `<div class="section-title">📍 ${area} <span class="count">${byArea[area].length}家</span></div>`;
+    byArea[area].forEach((v, i) => {
+      const featureTags = v.features.slice(0,2).map(f => {
+        if (f.includes("⭐")) return `<span class="tag tag-orange">${f}</span>`;
+        if (f.includes("建设中")) return `<span class="tag tag-gray">${f}</span>`;
+        return `<span class="tag">${f}</span>`;
+      }).join("");
+
+      html += `
+        <div class="venue-card" onclick="openDetail(${v.id})">
+          <div class="num">${i+1}</div>
+          <div class="info">
+            <div class="name">${v.name}</div>
+            <div class="addr">${v.addr}</div>
+            <div class="meta">
+              <span class="tag tag-dark">${v.courts}</span>
+              ${featureTags}
+            </div>
+          </div>
+        </div>
+      `;
+    });
+  });
+
+  list.innerHTML = html;
+}
+
+function renderActivities() {
+  const list = document.getElementById("activityList");
+  let html = "";
+  activities.forEach(a => {
+    html += `
+      <div class="activity-card">
+        <div class="date-box">
+          <div class="month">${a.month}</div>
+          <div class="day">${a.day}</div>
+          <div class="week">${a.week}</div>
+        </div>
+        <div class="info">
+          <div class="title">${a.title}</div>
+          <div class="detail">⏰ ${a.time}<br>📍 ${a.venue}<br>👥 ${a.level}</div>
+          <div class="cta">${a.price} · ${a.reg}</div>
+        </div>
+      </div>
+    `;
+  });
+  list.innerHTML = html;
+}
+
+function renderFavorites() {
+  const list = document.getElementById("favoriteList");
+  if (favorites.length === 0) {
+    list.innerHTML = `
+      <div class="fav-empty">
+        <div class="emoji">⭐</div>
+        <p>还没有收藏的球馆</p>
+        <p style="margin-top:8px; font-size:11px;">在球馆详情页点击"收藏"按钮</p>
+      </div>
+    `;
+    return;
+  }
+
+  const favVenues = venues.filter(v => favorites.includes(v.id));
+  let html = `<div class="section-title">⭐ 我的收藏 <span class="count">${favVenues.length}家</span></div>`;
+  favVenues.forEach((v, i) => {
+    html += `
+      <div class="venue-card" onclick="openDetail(${v.id})">
+        <div class="num">${i+1}</div>
+        <div class="info">
+          <div class="name">${v.name}</div>
+          <div class="addr">${v.addr}</div>
+          <div class="meta">
+            <span class="tag tag-dark">${v.courts}</span>
+            <span class="tag tag-orange">${v.area}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+  list.innerHTML = html;
+}
+
+// ============ 详情 ============
+function openDetail(id) {
+  const v = venues.find(v => v.id === id);
+  if (!v) return;
+  currentDetailId = id;
+
+  document.getElementById("detailName").textContent = v.name;
+  document.getElementById("detailArea").textContent = `📍 ${v.area}`;
+  document.getElementById("detailAddr").textContent = v.addr;
+  document.getElementById("detailCourts").textContent = v.courts;
+  document.getElementById("detailHours").textContent = v.hours;
+  document.getElementById("detailPhone").textContent = v.phone;
+
+  if (v.price && v.price !== "-") {
+    document.getElementById("detailPrice").textContent = v.price;
+    document.getElementById("detailPriceSection").classList.remove("hide");
+  } else {
+    document.getElementById("detailPriceSection").classList.add("hide");
+  }
+
+  if (v.features && v.features.length > 0) {
+    document.getElementById("detailFeature").innerHTML = v.features.map(f => {
+      const cls = f.includes("⭐") ? "tag tag-orange" : f.includes("建设中") ? "tag tag-gray" : "tag";
+      return `<span class="${cls}">${f}</span>`;
+    }).join("");
+    document.getElementById("detailFeatureSection").classList.remove("hide");
+  } else {
+    document.getElementById("detailFeatureSection").classList.add("hide");
+  }
+
+  updateFavBtn();
+  document.getElementById("detailPage").classList.add("show");
+}
+
+function closeDetail() {
+  document.getElementById("detailPage").classList.remove("show");
+  currentDetailId = null;
+}
+
+function toggleFav() {
+  if (!currentDetailId) return;
+  const idx = favorites.indexOf(currentDetailId);
+  if (idx >= 0) {
+    favorites.splice(idx, 1);
+  } else {
+    favorites.push(currentDetailId);
+  }
+  localStorage.setItem("hzpb_favs", JSON.stringify(favorites));
+  updateFavBtn();
+  renderFavorites();
+}
+
+function updateFavBtn() {
+  const btn = document.getElementById("favBtn");
+  if (favorites.includes(currentDetailId)) {
+    btn.classList.add("active");
+    btn.textContent = "✓ 已收藏";
+  } else {
+    btn.classList.remove("active");
+    btn.textContent = "⭐ 收藏";
+  }
+}
+
+function callPhone() {
+  const v = venues.find(v => v.id === currentDetailId);
+  if (v && v.phone && v.phone !== "-") {
+    if (confirm(`拨打 ${v.phone}？`)) {
+      window.location.href = `tel:${v.phone}`;
+    }
+  } else {
+    alert("暂无电话信息");
+  }
+}
+
+// ============ 事件绑定 ============
+// Tab 切换（区域）
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    currentArea = tab.dataset.area;
+    renderVenues();
+  });
+});
+
+// 底部 Tab Bar
+document.querySelectorAll(".tabbar-item").forEach(item => {
+  item.addEventListener("click", () => {
+    document.querySelectorAll(".tabbar-item").forEach(i => i.classList.remove("active"));
+    item.classList.add("active");
+    const targetPage = item.dataset.page;
+    document.querySelectorAll(".page").forEach(p => p.classList.add("hide"));
+    document.getElementById(targetPage).classList.remove("hide");
+
+    // 控制顶部搜索栏和tabs
+    const isVenues = targetPage === "page-venues";
+    document.getElementById("tabsBar").style.display = isVenues ? "flex" : "none";
+
+    if (targetPage === "page-activities") renderActivities();
+    if (targetPage === "page-favorites") renderFavorites();
+  });
+});
+
+// 搜索
+document.getElementById("searchInput").addEventListener("input", e => {
+  currentSearch = e.target.value;
+  renderVenues();
+});
+
+// 初始化
+renderVenues();
+
+// ============ PWA: Service Worker 注册 ============
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+</script>
+
+</body>
+</html>
